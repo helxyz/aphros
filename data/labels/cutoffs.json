@@ -1,0 +1,27 @@
+{
+  "blacks": {
+    "flat_small": 23.9,
+    "small_good": 69.2,
+    "n_labels": 9
+  },
+  "huntington": {
+    "flat_small": 10.0,
+    "small_good": 32.9,
+    "n_labels": 11
+  },
+  "malibu": {
+    "flat_small": 2.2,
+    "small_good": 3.7,
+    "n_labels": 11
+  },
+  "rincon": {
+    "flat_small": 11.6,
+    "small_good": 43.6,
+    "n_labels": 11
+  },
+  "trestles": {
+    "flat_small": 2.0,
+    "small_good": 55.6,
+    "n_labels": 10
+  }
+}

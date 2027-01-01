@@ -1,0 +1,13 @@
+data/*
+!data/labels/
+data/labels/*
+!data/labels/*.csv
+!data/labels/cutoffs.json
+outputs/
+*.log
+*.part
+__pycache__/
+.pytest_cache/
+.DS_Store
+check_*.py
+test_one.py

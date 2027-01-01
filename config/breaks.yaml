@@ -1,0 +1,133 @@
+# Southern California study sites.
+#
+# Coordinates, shore-normal bearings and swell windows are first-pass values.
+# VERIFY EACH ONE on satellite imagery before trusting results:
+#   - lat/lon should sit on the shoreline at the centre of the take-off zone
+#   - shore_normal_deg = compass bearing pointing straight OUT TO SEA (deg clockwise from N)
+#   - swell_window_deg = [min, max] directions swell can come FROM and still reach the break
+#   - offshore_wind_from_deg = direction wind blows FROM when it is offshore
+#
+# Station IDs: CDIP buoy (3-digit, without "p1") and NOAA CO-OPS tide station.
+# Check each buoy has data for the study period on cdip.ucsd.edu.
+
+study_period:
+  start: "2017-04-01"   # Sentinel-2B launched Mar 2017 -> ~5-day revisit from here
+  end: "2025-12-31"
+
+aoi:
+  alongshore_m: 600       # length of coast box centred on the break
+  landward_m: 80          # how far inland the box extends (catches shoreline at high tide)
+  seaward_m: 700          # how far out to sea (outer sandbars / reef / canyon peak)
+
+whitewater:               # thresholds on Sentinel-2 L2A reflectance (0-1). CALIBRATE with labels.
+  nir_min: 0.08           # B8: foam is bright in NIR, open water is near zero
+  swir_nir_ratio_max: 0.6 # B11/B8: sun glint is spectrally flat (ratio ~1), foam drops in SWIR
+  blue_min: 0.10          # B2: rejects dark kelp / turbid plumes
+  clear_cs_cdf: 0.60      # Cloud Score+ threshold for a "clear" pixel
+  min_clear_fraction: 0.90  # skip scenes where <90% of the box is clear
+  water_mndwi_min: 0.0    # median MNDWI > this => permanently water
+  water_ref_start: "2023-01-01"   # one reference year for the water mask
+  water_ref_end: "2024-01-01"
+  qc_max_width_m: 350     # wider "surf zone" = smoke/fog filling the box
+  min_foam_area_for_outer_m2: 3000
+  static_freq_min: 0.8    # pixels "foam" on >= 80% of clear passes = pier / rock / mooring, masked out
+  haze_sharpness_min: 0.6      # land texture below 60% of the break's usual = hazy, dropped (tune with calibrate)
+
+coastscan:                # python run.py coastscan: find surf along the whole coast from Sentinel-2 alone
+  bbox: [-120.7, 32.53, -117.1, 34.6]   # lon_min, lat_min, lon_max, lat_max: Point Conception to the border
+  start: "2022-01-01"     # three years of passes
+  end: "2025-01-01"
+  water_ref_start: "2023-01-01"
+  water_ref_end: "2024-01-01"
+  crs: "EPSG:32611"       # UTM 11N, metres
+  cell_m: 500             # coast cut into ~500 m cells
+  cell_overlap_m: 100
+  chunk_cells: 25         # cells per Earth Engine request
+  min_offshore_m: 30      # ignore swash / shorebreak
+  max_offshore_m: 700     # ignore open-ocean whitecaps
+  surf_freq_pixel: 0.2    # a pixel "breaks regularly" if foam on >= 20% of clear passes
+  min_ocean_share: 0.25   # keep only coast with lots of water within ~5 km (drops lakes)
+  skip_boxes:             # offshore islands, to keep the first run manageable (delete to include them)
+    - [-120.5, 33.85, -119.33, 34.1]    # San Miguel, Santa Rosa, Santa Cruz, Anacapa
+    - [-119.65, 33.18, -119.35, 33.3]   # San Nicolas
+    - [-119.07, 33.43, -119.0, 33.5]    # Santa Barbara Island
+    - [-118.65, 33.28, -118.28, 33.5]   # Catalina
+    - [-118.65, 32.78, -118.3, 33.05]   # San Clemente Island
+
+rating:                   # Surf-Forecast-style model rating
+  flat_hb_m: 0.3          # estimated breaking height below this = flat
+  glassy_ms: 2.0          # wind below this = glassy regardless of direction
+  light_ms: 4.0           # cross-shore wind below this still counts as clean
+  offshore_halfwidth_deg: 60
+  observed_flat_width_m: 20   # S2 mean surf-zone width below this = flat (calibrate!)
+
+quality:                  # automatic quality labels (run.py quality)
+  messy_wind_ms: 5.0      # onshore/cross wind at or above this = messy
+  swell_frac_clean: 0.5   # >= this share of wave energy at periods >= 10 s = organised groundswell
+  chop_hs_messy_m: 0.6    # wave height at periods <= 8 s at/above this, with onshore/cross wind >= light_ms = messy
+
+breaks:
+  - id: rincon
+    name: Rincon
+    type: cobble point
+    lat: 34.3735
+    lon: -119.4770
+    shore_normal_deg: 200
+    swell_window_deg: [250, 300]     # W-NW only; Channel Islands block most S swell
+    offshore_wind_from_deg: 20
+    cdip_buoy: "130,107,111,071"     # candidates, best coverage wins: Pitas Point, Goleta Pt, Anacapa, Harvest
+    tide_station: "9411340"          # Santa Barbara
+    wind_station: "OXR,SBA"          # Oxnard, Santa Barbara airports
+    spectrum_buoy: "071"             # Harvest (full 2017-2025 record)
+    chop_rule: false                 # Harvest sits outside the Channel; Rincon is sheltered from that chop
+    # size_measure: point              # size = breaking-zone width (distance out x line length), not foam width
+
+  - id: malibu
+    name: Malibu (Surfrider)
+    type: sand/cobble point
+    lat: 34.0352
+    lon: -118.6780
+    shore_normal_deg: 130            # beach between the lagoon and the pier faces SE (checked on imagery)
+    swell_window_deg: [160, 230]     # S-SW summer swell, wrapping around the point
+    offshore_wind_from_deg: 320
+    aoi:
+      alongshore_m: 400              # narrower box keeps the lagoon and land out
+    cdip_buoy: "028"                 # Santa Monica Bay
+    tide_station: "9410840"          # Santa Monica
+    wind_station: "SMO,LAX"
+    # size_measure: point              # size = breaking-zone width (distance out x line length), not foam width
+  - id: huntington
+    name: Huntington Beach Pier
+    type: beach break (sandbars)
+    lat: 33.6545
+    lon: -118.0045
+    shore_normal_deg: 215
+    swell_window_deg: [170, 285]
+    offshore_wind_from_deg: 35
+    cdip_buoy: "092"                 # San Pedro
+    tide_station: "9410660"          # Los Angeles
+    wind_station: "SNA,LGB"
+
+  - id: trestles
+    name: Lower Trestles
+    type: cobble point / peak
+    lat: 33.3825
+    lon: -117.5890
+    shore_normal_deg: 220
+    swell_window_deg: [175, 280]
+    offshore_wind_from_deg: 40
+    cdip_buoy: "045"                 # Oceanside Offshore
+    tide_station: "9410230"          # La Jolla
+    wind_station: "NFG,CRQ"          # Camp Pendleton, Carlsbad
+
+  - id: blacks
+    name: Black's Beach
+    type: beach break over submarine canyon
+    lat: 32.8890
+    lon: -117.2530
+    shore_normal_deg: 265
+    swell_window_deg: [190, 305]
+    offshore_wind_from_deg: 85
+    cdip_buoy: "100"                 # Torrey Pines Outer
+    tide_station: "9410230"          # La Jolla
+    wind_station: "MYF,NKX,SAN"      # Montgomery, Miramar, San Diego Intl

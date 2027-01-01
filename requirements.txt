@@ -1,0 +1,14 @@
+numpy
+pandas
+xarray
+netCDF4
+scipy
+matplotlib
+pyyaml
+pyproj
+folium
+requests
+earthengine-api
+cdsapi
+scikit-learn
+pytest
